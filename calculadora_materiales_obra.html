@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Materiales — Ing. David Quiñones</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --az:#1A5CDB;--az2:#4A80F0;--azc:#E8F0FE;
+  --vd:#1A7A4A;--vdc:#E6F4ED;
+  --na:#C05A0A;--nac:#FEF0E6;
+  --ro:#B91C1C;--roc:#FEE2E2;
+  --mo:#5B21B6;--moc:#EDE9FE;
+  --te:#0F766E;--tec:#CCFBF1;
+  --am:#92400E;--amc:#FFFBEB;
+  --gc:#F3F4F6;--gb:#D1D5DB;
+  --tx:#111827;--ts:#6B7280;--tt:#9CA3AF;
+  --bg:#F8FAFC;--wh:#FFFFFF;
+  --r:10px;--rs:6px;
+  --sh:0 1px 3px rgba(0,0,0,.08);
+  --shm:0 4px 14px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:14px}
+/* ── HEADER ── */
+.hdr{background:var(--az);color:#fff;padding:0}
+.hdr-inner{max-width:1020px;margin:0 auto;padding:18px 24px 0}
+.hdr-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.hdr-logo{width:46px;height:46px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.hdr-info h1{font-size:19px;font-weight:700;letter-spacing:-.2px}
+.hdr-info p{font-size:12px;opacity:.75;margin-top:1px}
+.hdr-info .subtag{font-size:11px;opacity:.55;margin-top:2px}
+.tabs{display:flex;gap:3px;flex-wrap:wrap}
+.tab{padding:7px 13px;border-radius:6px 6px 0 0;border:none;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:inherit;transition:background .15s}
+.tab:hover{background:rgba(255,255,255,.22);color:#fff}
+.tab.active{background:#fff;color:var(--az);font-weight:700}
+/* ── LAYOUT ── */
+.main{max-width:1020px;margin:0 auto;padding:20px 24px 60px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}}
+/* ── PANEL ── */
+.panel{background:#fff;border:1px solid var(--gb);border-radius:0 var(--r) var(--r) var(--r);box-shadow:var(--shm);overflow:hidden;margin-bottom:18px}
+.panel-hdr{padding:13px 18px;border-bottom:1px solid var(--gb);background:var(--gc);display:flex;align-items:center;gap:8px}
+.panel-hdr h2{font-size:14px;font-weight:700}
+.panel-hdr .chip{margin-left:auto;font-size:10px;background:var(--azc);color:var(--az);padding:2px 9px;border-radius:100px;font-weight:600}
+.panel-body{padding:18px}
+.pnl-plain{background:#fff;border:1px solid var(--gb);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;margin-bottom:18px}
+.pnl-plain-hdr{padding:12px 16px;border-bottom:1px solid var(--gb);background:var(--gc);display:flex;align-items:center;gap:8px}
+.pnl-plain-hdr h3{font-size:13px;font-weight:700}
+.pnl-plain-body{padding:16px}
+/* ── FIELDS ── */
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:700;color:var(--ts);text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select{padding:8px 11px;border:1.5px solid var(--gb);border-radius:var(--rs);font-size:13px;font-family:inherit;color:var(--tx);background:#fff;transition:border-color .15s;width:100%}
+.field input:focus,.field select:focus{outline:none;border-color:var(--az2);box-shadow:0 0 0 3px rgba(74,128,240,.12)}
+.field .hint{font-size:10px;color:var(--tt)}
+/* ── BOTONES ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--az);color:#fff}
+.btn-primary:hover{background:#1249b8}
+.btn-calc{width:100%;justify-content:center;font-size:14px;padding:11px}
+.btn-pdf{background:#B91C1C;color:#fff}
+.btn-pdf:hover{background:#991b1b}
+.btn-row{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+/* ── PRECIOS EDITABLES ── */
+.precios-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.precio-item{display:flex;flex-direction:column;gap:3px}
+.precio-item label{font-size:11px;font-weight:600;color:var(--ts)}
+.precio-row{display:flex;gap:6px;align-items:center}
+.precio-row input{flex:1;padding:6px 9px;border:1.5px solid var(--gb);border-radius:var(--rs);font-size:12px;font-family:inherit}
+.precio-row input:focus{outline:none;border-color:var(--az2)}
+.precio-sep{font-size:11px;color:var(--tt)}
+.precio-uni{font-size:10px;color:var(--tt);margin-top:1px}
+/* ── SLIDER GANANCIA ── */
+.ganancia-wrap{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--amc);border-radius:var(--rs);border:1px solid #FDE68A;margin-bottom:16px}
+.ganancia-wrap label{font-size:12px;font-weight:700;color:var(--am);white-space:nowrap}
+.ganancia-wrap input[type=range]{flex:1;accent-color:var(--am)}
+.ganancia-val{font-size:18px;font-weight:800;color:var(--am);min-width:48px;text-align:right}
+/* ── CARDS RESULTADO ── */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;margin-bottom:14px}
+.mc{border-radius:var(--rs);padding:12px 13px;text-align:center}
+.mc .ml{font-size:10px;font-weight:700;opacity:.7;margin-bottom:5px;text-transform:uppercase;letter-spacing:.03em}
+.mc .mv{font-size:19px;font-weight:800;margin-bottom:1px}
+.mc .mu{font-size:10px;opacity:.6}
+.c-az{background:var(--azc);color:var(--az)}
+.c-vd{background:var(--vdc);color:var(--vd)}
+.c-na{background:var(--nac);color:var(--na)}
+.c-ro{background:var(--roc);color:var(--ro)}
+.c-mo{background:var(--moc);color:var(--mo)}
+.c-te{background:var(--tec);color:var(--te)}
+/* ── TABLA PRESUPUESTO ── */
+.tbl-wrap{overflow-x:auto}
+table.pt{width:100%;border-collapse:collapse;font-size:12px}
+table.pt th{padding:9px 12px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ts);background:var(--gc);border-bottom:1px solid var(--gb)}
+table.pt td{padding:9px 12px;border-bottom:1px solid #F3F4F6;vertical-align:middle}
+table.pt tr:last-child td{border-bottom:none}
+table.pt tr:hover td{background:#FAFAFA}
+.tn{text-align:right;font-variant-numeric:tabular-nums}
+.mn{font-weight:700}
+.md{font-size:10px;color:var(--ts);margin-top:1px}
+tr.sub-row td{background:var(--gc);font-weight:700;border-top:2px solid var(--gb)}
+tr.gan-row td{background:var(--amc);color:var(--am);font-weight:700}
+tr.tot-row td{background:var(--az);color:#fff;font-weight:800;font-size:13px}
+tr.mat-section td{background:#F0F4FF;font-weight:700;font-size:11px;color:var(--az);border-top:2px solid var(--azc);letter-spacing:.05em;text-transform:uppercase}
+tr.mo-section td{background:#F0FDF4;font-weight:700;font-size:11px;color:var(--vd);border-top:2px solid var(--vdc);letter-spacing:.05em;text-transform:uppercase}
+/* ── TOTALES RESUMEN ── */
+.tres{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;padding:14px 16px;border-top:1px solid var(--gb);background:var(--bg)}
+.ti{text-align:center}
+.ti .tl{font-size:10px;font-weight:700;color:var(--ts);text-transform:uppercase;margin-bottom:3px}
+.ti .tv{font-size:18px;font-weight:800}
+.tv-az{color:var(--az)}.tv-vd{color:var(--vd)}.tv-na{color:var(--na)}.tv-am{color:var(--am)}
+/* ── NOTAS ── */
+.nota-az{background:var(--azc);border-left:3px solid var(--az2);border-radius:0 var(--rs) var(--rs) 0;padding:10px 13px;font-size:11px;color:#1e40af;line-height:1.8;margin:0 16px 14px}
+.nota-am{background:var(--amc);border:1px solid #FDE68A;border-radius:var(--rs);padding:9px 12px;font-size:11px;color:var(--am);margin-top:10px}
+.nota-calc{padding:9px 12px;background:var(--amc);border-radius:var(--rs);font-size:11px;color:var(--am);margin-top:10px;border:1px solid #FDE68A}
+/* ── PLACEHOLDER ── */
+.placeholder{text-align:center;padding:36px 20px;color:var(--ts)}
+.placeholder .ico{font-size:34px;margin-bottom:8px}
+/* ── SECCIONES CONFIG ── */
+.config-toggle{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--gc);border:1px solid var(--gb);border-radius:var(--rs);cursor:pointer;font-size:12px;font-weight:600;color:var(--ts);user-select:none;margin-bottom:12px}
+.config-toggle:hover{background:#EBEBEB}
+.config-body{display:none;margin-bottom:16px}
+.config-body.open{display:block}
+.seccion-label{font-size:11px;font-weight:700;color:var(--ts);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.seccion-label::after{content:'';flex:1;height:1px;background:var(--gb)}
+/* ── RESULTADOS WRAPPER ── */
+#resultados{display:none}
+/* ── FOOTER ── */
+.footer{text-align:center;padding:14px;font-size:10px;color:var(--ts);border-top:1px solid var(--gb);background:#fff;margin-top:10px}
+/* MOBILE */
+@media(max-width:600px){
+  .hdr-inner{padding:14px 14px 0}
+  .hdr-info h1{font-size:15px}
+  .hdr-logo{width:38px;height:38px;font-size:20px}
+  .tabs{gap:2px}
+  .tab{padding:6px 9px;font-size:11px}
+  .main{padding:12px 12px 48px}
+  .panel-hdr,.pnl-plain-hdr{padding:10px 13px}
+  .panel-body,.pnl-plain-body{padding:13px}
+  .fg{grid-template-columns:1fr 1fr;gap:9px}
+  .precios-grid{grid-template-columns:1fr}
+  .cg{grid-template-columns:1fr 1fr;gap:8px}
+  .mc .mv{font-size:16px}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.pt{min-width:560px}
+  table.pt th,table.pt td{padding:7px 8px;font-size:11px}
+  .tres{grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+  .ganancia-wrap{padding:11px 13px;gap:10px}
+  .ganancia-val{font-size:16px}
+  .btn-pdf{width:100%;justify-content:center}
+  .config-toggle{font-size:11px;padding:9px 12px}
+}
+@media(max-width:380px){.fg{grid-template-columns:1fr}.cg{grid-template-columns:1fr 1fr}}
+/* PRINT HIDE */
+@media print{.hdr,.tabs,.btn,.config-toggle,.ganancia-wrap{display:none!important}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-top">
+      <div class="hdr-logo">🏗️</div>
+      <div class="hdr-info">
+        <h1>ING. DAVID QUIÑONES</h1>
+        <p>Calculadora de Materiales y Presupuesto de Obra</p>
+        <div class="subtag">Campamento, Antioquia · Colombia 2026</div>
+      </div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab" onclick="selTipo('piso')"         id="tab-piso">⬛ Pisos</button>
+      <button class="tab" onclick="selTipo('muro_conc')"    id="tab-muro_conc">🧱 Muro concreto</button>
+      <button class="tab" onclick="selTipo('mamposteria')"  id="tab-mamposteria">🪨 Mampostería</button>
+      <button class="tab" onclick="selTipo('columna')"      id="tab-columna">🏛️ Columnas</button>
+      <button class="tab" onclick="selTipo('viga')"         id="tab-viga">━ Vigas</button>
+      <button class="tab" onclick="selTipo('zapata')"       id="tab-zapata">⬡ Zapatas</button>
+      <button class="tab" onclick="selTipo('enchape')"      id="tab-enchape">🔷 Enchapes</button>
+      <button class="tab" onclick="selTipo('placa')"        id="tab-placa">▬ Placa/Losa</button>
+      <button class="tab" onclick="selTipo('cubierta')"     id="tab-cubierta">🏠 Cubiertas</button>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- FORMULARIO TIPO OBRA -->
+  <div class="panel" id="panel-form">
+    <div class="panel-hdr">
+      <span id="ph-icon">📐</span>
+      <h2 id="ph-titulo">Selecciona un tipo de obra en las pestañas</h2>
+      <span class="chip" id="ph-formula">—</span>
+    </div>
+    <div class="panel-body" id="panel-body">
+      <div class="placeholder"><div class="ico">👆</div><p>Selecciona el tipo de obra para comenzar</p></div>
+    </div>
+  </div>
+
+  <!-- CONFIGURACIÓN DE PRECIOS -->
+  <div class="pnl-plain">
+    <div class="pnl-plain-hdr">
+      <span>💲</span>
+      <h3>Precios de materiales y mano de obra (editables)</h3>
+      <span style="margin-left:auto;font-size:10px;color:var(--ts)">Bogotá ref. Feb–Jun 2026 — modifica según tu zona</span>
+    </div>
+    <div class="pnl-plain-body">
+      <div class="config-toggle" onclick="toggleConfig('mat')">⚙️ Materiales — haz clic para editar precios <span style="margin-left:auto">▾</span></div>
+      <div class="config-body" id="cfg-mat">
+        <div class="seccion-label">Concreto</div>
+        <div class="precios-grid" id="pg-concreto"></div>
+        <div class="seccion-label" style="margin-top:12px">Acero y mallas</div>
+        <div class="precios-grid" id="pg-acero"></div>
+        <div class="seccion-label" style="margin-top:12px">Mampostería</div>
+        <div class="precios-grid" id="pg-mamposteria"></div>
+        <div class="seccion-label" style="margin-top:12px">Cubiertas y enchapes</div>
+        <div class="precios-grid" id="pg-cubierta"></div>
+      </div>
+
+      <div class="config-toggle" onclick="toggleConfig('mo')" style="margin-top:10px">👷 Mano de obra — haz clic para editar tarifas <span style="margin-left:auto">▾</span></div>
+      <div class="config-body" id="cfg-mo">
+        <div class="precios-grid" id="pg-mo"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GANANCIA -->
+  <div class="ganancia-wrap">
+    <label>📈 % Ganancia / Utilidad:</label>
+    <input type="range" id="slider-gan" min="10" max="20" step="1" value="15" oninput="updGan(this.value)">
+    <span class="ganancia-val" id="gan-val">15%</span>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="resultados">
+    <div class="pnl-plain">
+      <div class="pnl-plain-hdr">
+        <span>📊</span><h3>Cantidades de materiales</h3>
+        <span style="margin-left:8px;font-size:10px;background:var(--vdc);color:var(--vd);padding:2px 9px;border-radius:100px;font-weight:700" id="res-badge">—</span>
+      </div>
+      <div class="pnl-plain-body">
+        <div class="cg" id="cards-grid"></div>
+        <div class="nota-calc" id="nota-calc"></div>
+      </div>
+    </div>
+
+    <div class="pnl-plain">
+      <div class="pnl-plain-hdr">
+        <span>💰</span><h3>Presupuesto detallado</h3>
+        <span style="margin-left:auto;font-size:10px;color:var(--ts)">Materiales + Mano de obra + Ganancia</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="pt">
+          <thead>
+            <tr>
+              <th style="min-width:200px">Ítem</th>
+              <th>Cantidad</th>
+              <th>P. unit. mín.</th>
+              <th>P. unit. máx.</th>
+              <th>Total mín.</th>
+              <th>Total máx.</th>
+            </tr>
+          </thead>
+          <tbody id="presup-tbody"></tbody>
+        </table>
+      </div>
+      <div class="nota-az" id="nota-box"></div>
+      <div class="tres" id="tres"></div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:24px">
+      <button class="btn btn-pdf" onclick="generarPDF()">🖨️ Generar PDF del presupuesto</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  ING. DAVID QUIÑONES · Campamento, Antioquia · Precios de referencia ferretería Bogotá Feb–Jun 2026 (PresuCosto.com / Camacol) · Cotizar siempre con proveedor local antes de ejecutar
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// TABLA DE PRECIOS EDITABLES (min/max en COP)
+// ═══════════════════════════════════════════════════════════════════
+const PRECIOS = {
+  // CONCRETO
+  cemento:    { lbl:'Cemento gris 50 kg', uni:'bulto', min:38000, max:42000, grupo:'concreto' },
+  arena:      { lbl:'Arena de río lavada', uni:'m³',   min:85000, max:120000,grupo:'concreto' },
+  grava:      { lbl:'Gravilla triturada',  uni:'m³',   min:90000, max:130000,grupo:'concreto' },
+  flete:      { lbl:'Flete áridos',        uni:'m³',   min:40000, max:70000, grupo:'concreto' },
+  conc_prem:  { lbl:'Concreto premezclado 3000PSI', uni:'m³', min:480000, max:580000, grupo:'concreto' },
+  // ACERO
+  acero_kg:   { lbl:'Acero varilla refuerzo', uni:'kg', min:3200,  max:3800,  grupo:'acero' },
+  malla:      { lbl:'Malla electrosoldada 15-15', uni:'paño 2.4×6m', min:95000, max:120000, grupo:'acero' },
+  // MAMPOSTERÍA
+  ladrillo:   { lbl:'Ladrillo prensado 24×12×6', uni:'und', min:650,   max:900,   grupo:'mamposteria' },
+  bloque10:   { lbl:'Bloque #10 (40×10×20)',     uni:'und', min:2500,  max:3000,  grupo:'mamposteria' },
+  bloque12:   { lbl:'Bloque #12 (40×12×20)',     uni:'und', min:2800,  max:3400,  grupo:'mamposteria' },
+  bloque15:   { lbl:'Bloque #15 (40×15×20)',     uni:'und', min:3200,  max:4000,  grupo:'mamposteria' },
+  bloque20:   { lbl:'Bloque #20 (40×20×20)',     uni:'und', min:3800,  max:4800,  grupo:'mamposteria' },
+  // CUBIERTAS Y ENCHAPES
+  teja_zinc:  { lbl:'Teja zinc ondulada cal.26', uni:'m²',  min:18000, max:24000, grupo:'cubierta' },
+  teja_fibro: { lbl:'Teja fibrocemento',         uni:'m²',  min:22000, max:32000, grupo:'cubierta' },
+  teja_termo: { lbl:'Teja termoacústica',        uni:'m²',  min:35000, max:55000, grupo:'cubierta' },
+  canal:      { lbl:'Canal PVC o zinc',          uni:'m',   min:12000, max:18000, grupo:'cubierta' },
+  correa_mad: { lbl:'Correa madera 3"×2" (3m)',  uni:'und', min:28000, max:38000, grupo:'cubierta' },
+  correa_met: { lbl:'Correa metálica C2" (6m)',  uni:'und', min:45000, max:65000, grupo:'cubierta' },
+  impermeab:  { lbl:'Impermeabilizante losa',    uni:'m²',  min:18000, max:28000, grupo:'cubierta' },
+  pegante_cer:{ lbl:'Pegante cerámico 25 kg',    uni:'bulto',min:22000,max:30000, grupo:'cubierta' },
+  boquilla:   { lbl:'Boquilla para junta',       uni:'kg',  min:8000,  max:14000, grupo:'cubierta' },
+};
+
+// MANO DE OBRA
+const MO = {
+  mo_piso:    { lbl:'Vaciado y nivelación piso', uni:'m²',  min:28000, max:45000 },
+  mo_muro_c:  { lbl:'Muro concreto vaciado',     uni:'m²',  min:35000, max:55000 },
+  mo_mampost: { lbl:'Pega mampostería',           uni:'m²',  min:22000, max:38000 },
+  mo_columna: { lbl:'Columna (incluye armado)',   uni:'und', min:120000,max:200000},
+  mo_viga:    { lbl:'Viga (incluye armado)',      uni:'ml',  min:35000, max:55000 },
+  mo_zapata:  { lbl:'Zapata (incluye armado/excav)',uni:'und',min:150000,max:250000},
+  mo_enchape: { lbl:'Enchape cerámico',           uni:'m²',  min:25000, max:45000 },
+  mo_placa:   { lbl:'Placa/Losa (incluye armado)',uni:'m²',  min:45000, max:75000 },
+  mo_cubierta:{ lbl:'Cubierta (incluye estructura)',uni:'m²',min:25000, max:45000 },
+};
+
+const MEZCLAS = {
+  2500:{cem:5.5,arena:0.54,grava:0.54,lbl:'2500 PSI'},
+  3000:{cem:7.0,arena:0.55,grava:0.55,lbl:'3000 PSI'},
+  4000:{cem:9.0,arena:0.54,grava:0.54,lbl:'4000 PSI'},
+  5000:{cem:10.5,arena:0.53,grava:0.53,lbl:'5000 PSI'},
+};
+
+const BLOQUES={
+  ladrillo:{und:62,  mortero:0.022,pk:'ladrillo',desc:'Ladrillo prensado'},
+  bloque10:{und:12.5,mortero:0.015,pk:'bloque10',desc:'Bloque #10'},
+  bloque12:{und:12.5,mortero:0.018,pk:'bloque12',desc:'Bloque #12'},
+  bloque15:{und:12.5,mortero:0.020,pk:'bloque15',desc:'Bloque #15'},
+  bloque20:{und:12.5,mortero:0.025,pk:'bloque20',desc:'Bloque #20'},
+};
+
+// ── Leer precio actual (puede haber sido editado por usuario) ──────
+function pm(pk){ return parseFloat(document.getElementById('p_'+pk+'_min')?.value)||PRECIOS[pk].min; }
+function pM(pk){ return parseFloat(document.getElementById('p_'+pk+'_max')?.value)||PRECIOS[pk].max; }
+function mom(pk){ return parseFloat(document.getElementById('mo_'+pk+'_min')?.value)||MO[pk].min; }
+function moM(pk){ return parseFloat(document.getElementById('mo_'+pk+'_max')?.value)||MO[pk].max; }
+function ganP(){ return (parseInt(document.getElementById('slider-gan')?.value)||15)/100; }
+
+// ── Helpers ─────────────────────────────────────────────────────────
+function v(id){return parseFloat(document.getElementById(id)?.value)||0}
+function sv(id){return document.getElementById(id)?.value||''}
+function fmt(n){return Math.round(n).toLocaleString('es-CO')}
+function fd(n,d){return parseFloat(n.toFixed(d)).toLocaleString('es-CO')}
+
+function calcConc(vol,psi){
+  const m=MEZCLAS[psi]||MEZCLAS[3000];
+  return{vol,cem:Math.ceil(vol*m.cem),arena:parseFloat((vol*m.arena).toFixed(2)),grava:parseFloat((vol*m.grava).toFixed(2)),agua:Math.round(vol*185)};
+}
+
+// ── Render campos precios ──────────────────────────────────────────
+function renderPrecioItem(pk, obj, idPref){
+  return `<div class="precio-item">
+    <label>${obj.lbl}</label>
+    <div class="precio-row">
+      <input type="number" id="${idPref}${pk}_min" value="${obj.min}" step="100" min="0">
+      <span class="precio-sep">–</span>
+      <input type="number" id="${idPref}${pk}_max" value="${obj.max}" step="100" min="0">
+    </div>
+    <div class="precio-uni">/${obj.uni} (mín – máx COP)</div>
+  </div>`;
+}
+
+function buildPreciosUI(){
+  const grupos={concreto:'pg-concreto',acero:'pg-acero',mamposteria:'pg-mamposteria',cubierta:'pg-cubierta'};
+  Object.entries(grupos).forEach(([g,el])=>{
+    document.getElementById(el).innerHTML=Object.entries(PRECIOS).filter(([,o])=>o.grupo===g).map(([pk,o])=>renderPrecioItem(pk,o,'p_')).join('');
+  });
+  document.getElementById('pg-mo').innerHTML=Object.entries(MO).map(([pk,o])=>renderPrecioItem(pk,o,'mo_')).join('');
+}
+
+function toggleConfig(id){
+  const el=document.getElementById('cfg-'+id);
+  el.classList.toggle('open');
+}
+
+function updGan(val){document.getElementById('gan-val').textContent=val+'%';}
+
+// ═══════════════════════════════════════════════════════════════════
+// TIPOS DE OBRA
+// ═══════════════════════════════════════════════════════════════════
+const TIPOS = {
+  piso:{icon:'⬛',label:'Piso de concreto',formula:'Vol = largo × ancho × espesor',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:5},{id:'ancho',label:'Ancho (m)',def:4},
+      {id:'esp',label:'Espesor (cm)',def:8},
+      {id:'psi',label:'Resistencia',def:3000,sel:[{v:2500,l:'2500 PSI'},{v:3000,l:'3000 PSI (normal)'},{v:4000,l:'4000 PSI'},{v:5000,l:'5000 PSI'}]},
+      {id:'cant',label:'Cantidad áreas',def:1,hint:'Si son varias áreas iguales'},
+    ],calcFn:()=>{
+      const vol=v('largo')*v('ancho')*(v('esp')/100)*v('cant');
+      const psi=parseInt(sv('psi'))||3000;
+      const c=calcConc(vol,psi); const area=v('largo')*v('ancho')*v('cant'); const ace=Math.round(vol*39.25);
+      return{cards:[
+        {l:'Volumen',val:fd(vol,3),u:'m³',col:'c-az'},{l:'Cemento',val:c.cem,u:'bultos 50kg',col:'c-vd'},
+        {l:'Arena',val:fd(c.arena,2),u:'m³',col:'c-na'},{l:'Grava',val:fd(c.grava,2),u:'m³',col:'c-ro'},
+        {l:'Agua',val:c.agua,u:'litros',col:'c-te'},{l:'Acero ref.',val:ace,u:'kg',col:'c-mo'},
+      ],
+      matRows:[
+        {m:'Cemento gris tipo I',d:'Argos/Cemex — bulto 50 kg',c:`${c.cem} bultos`,pk:'cemento',q:c.cem},
+        {m:'Arena de río lavada',d:'',c:`${fd(c.arena,2)} m³`,pk:'arena',q:c.arena},
+        {m:'Gravilla triturada',d:'',c:`${fd(c.grava,2)} m³`,pk:'grava',q:c.grava},
+        {m:'Flete áridos',d:`${fd(c.arena+c.grava,2)} m³`,c:`${fd(c.arena+c.grava,2)} m³`,pk:'flete',q:c.arena+c.grava},
+        {m:'Acero de refuerzo',d:'Varilla corrugada 3/8" ó 1/2"',c:`${ace} kg`,pk:'acero_kg',q:ace},
+      ],
+      moRows:[{m:'Vaciado y nivelación de piso',c:`${fd(area,2)} m²`,mo:'mo_piso',q:area}],
+      notas:[`Área: ${fd(area,2)} m² | Vol.: ${fd(vol,3)} m³ | ${MEZCLAS[psi].lbl}`],
+      badge:`Piso ${v('largo')}×${v('ancho')} m, e=${v('esp')} cm`,area};
+    }},
+
+  muro_conc:{icon:'🧱',label:'Muro de concreto vaciado',formula:'Vol = largo × alto × espesor',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:6},{id:'alto',label:'Alto (m)',def:2.5},
+      {id:'esp',label:'Espesor (cm)',def:15},
+      {id:'psi',label:'Resistencia',def:3000,sel:[{v:2500,l:'2500 PSI'},{v:3000,l:'3000 PSI'},{v:4000,l:'4000 PSI'}]},
+      {id:'cant',label:'Cantidad muros',def:1},
+    ],calcFn:()=>{
+      const vol=v('largo')*v('alto')*(v('esp')/100)*v('cant');
+      const psi=parseInt(sv('psi'))||3000; const c=calcConc(vol,psi);
+      const area=v('largo')*v('alto')*v('cant'); const ace=Math.round(vol*52.3);
+      return{cards:[
+        {l:'Volumen',val:fd(vol,3),u:'m³',col:'c-az'},{l:'Cemento',val:c.cem,u:'bultos 50kg',col:'c-vd'},
+        {l:'Arena',val:fd(c.arena,2),u:'m³',col:'c-na'},{l:'Grava',val:fd(c.grava,2),u:'m³',col:'c-ro'},
+        {l:'Agua',val:c.agua,u:'litros',col:'c-te'},{l:'Acero ~0.7%',val:ace,u:'kg',col:'c-mo'},
+      ],
+      matRows:[
+        {m:'Cemento gris tipo I',d:'',c:`${c.cem} bultos`,pk:'cemento',q:c.cem},
+        {m:'Arena de río lavada',d:'',c:`${fd(c.arena,2)} m³`,pk:'arena',q:c.arena},
+        {m:'Gravilla triturada',d:'',c:`${fd(c.grava,2)} m³`,pk:'grava',q:c.grava},
+        {m:'Flete áridos',d:'',c:`${fd(c.arena+c.grava,2)} m³`,pk:'flete',q:c.arena+c.grava},
+        {m:'Acero de refuerzo',d:'',c:`${ace} kg`,pk:'acero_kg',q:ace},
+      ],
+      moRows:[{m:'Vaciado muro de concreto',c:`${fd(area,2)} m²`,mo:'mo_muro_c',q:area}],
+      notas:[`Área: ${fd(area,2)} m² | Vol.: ${fd(vol,3)} m³ | ${MEZCLAS[psi].lbl}`],
+      badge:`Muro concreto ${v('largo')}×${v('alto')} m, e=${v('esp')} cm`,area};
+    }},
+
+  mamposteria:{icon:'🪨',label:'Muro en mampostería',formula:'Área = largo × alto',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:6},{id:'alto',label:'Alto (m)',def:2.4},
+      {id:'tipo_b',label:'Tipo de unidad',def:'bloque15',sel:[
+        {v:'ladrillo',l:'Ladrillo 24×12×6 cm'},{v:'bloque10',l:'Bloque #10'},{v:'bloque12',l:'Bloque #12'},
+        {v:'bloque15',l:'Bloque #15'},{v:'bloque20',l:'Bloque #20'}]},
+      {id:'desp',label:'% desperdicio',def:5},{id:'cant',label:'Cantidad muros',def:1},
+      {id:'vanos',label:'Vanos/puertas (m²)',def:0,hint:'Área total de vanos a descontar'},
+    ],calcFn:()=>{
+      const area=(v('largo')*v('alto')-v('vanos'))*v('cant');
+      const areaT=area*(1+v('desp')/100); const tb=sv('tipo_b')||'bloque15';
+      const blq=BLOQUES[tb]; const unds=Math.ceil(areaT*blq.und);
+      const mortVol=areaT*blq.mortero; const cem=Math.ceil(mortVol*6);
+      const aren=parseFloat((mortVol*0.85).toFixed(2));
+      return{cards:[
+        {l:'Área de muro',val:fd(area,2),u:'m²',col:'c-az'},{l:blq.desc,val:unds,u:'unidades',col:'c-te'},
+        {l:'Mortero',val:fd(mortVol,3),u:'m³',col:'c-vd'},{l:'Cemento pega',val:cem,u:'bultos 50kg',col:'c-na'},
+        {l:'Arena',val:fd(aren,2),u:'m³',col:'c-ro'},{l:'Agua',val:Math.round(mortVol*250),u:'litros',col:'c-mo'},
+      ],
+      matRows:[
+        {m:blq.desc,d:`${blq.und} und/m² con ${v('desp')}% desp.`,c:`${unds} und`,pk:blq.pk,q:unds},
+        {m:'Cemento mortero de pega',d:'',c:`${cem} bultos`,pk:'cemento',q:cem},
+        {m:'Arena de pega',d:'',c:`${fd(aren,2)} m³`,pk:'arena',q:aren},
+        {m:'Flete áridos',d:'',c:`${fd(aren,2)} m³`,pk:'flete',q:aren},
+      ],
+      moRows:[{m:'Pega de mampostería',c:`${fd(area,2)} m²`,mo:'mo_mampost',q:area}],
+      notas:[`Área neta: ${fd(area,2)} m² | Con desp. ${v('desp')}%: ${fd(areaT,2)} m² | ${blq.desc}: ${blq.und} und/m²`],
+      badge:`Mampostería ${v('largo')}×${v('alto')} m — ${blq.desc}`,area};
+    }},
+
+  columna:{icon:'🏛️',label:'Columnas de concreto',formula:'Vol = base × lado × alto × cant.',
+    campos:[
+      {id:'base',label:'Base sección (cm)',def:30},{id:'lado',label:'Lado sección (cm)',def:30},
+      {id:'alto',label:'Alto columna (m)',def:3},{id:'cant',label:'Cantidad',def:4},
+      {id:'psi',label:'Resistencia',def:3000,sel:[{v:2500,l:'2500 PSI'},{v:3000,l:'3000 PSI'},{v:4000,l:'4000 PSI'},{v:5000,l:'5000 PSI'}]},
+    ],calcFn:()=>{
+      const vol=(v('base')/100)*(v('lado')/100)*v('alto')*v('cant');
+      const psi=parseInt(sv('psi'))||3000; const c=calcConc(vol,psi);
+      const aceLong=Math.round(vol*1000*0.030*7.85); const est=Math.round(v('alto')*v('cant')/0.15);
+      return{cards:[
+        {l:'Volumen',val:fd(vol,3),u:'m³',col:'c-az'},{l:'Cemento',val:c.cem,u:'bultos',col:'c-vd'},
+        {l:'Arena',val:fd(c.arena,2),u:'m³',col:'c-na'},{l:'Grava',val:fd(c.grava,2),u:'m³',col:'c-ro'},
+        {l:'Acero long.',val:aceLong,u:'kg',col:'c-mo'},{l:'Estribos',val:est,u:'und',col:'c-te'},
+      ],
+      matRows:[
+        {m:'Cemento gris',d:'',c:`${c.cem} bultos`,pk:'cemento',q:c.cem},
+        {m:'Arena',d:'',c:`${fd(c.arena,2)} m³`,pk:'arena',q:c.arena},
+        {m:'Grava',d:'',c:`${fd(c.grava,2)} m³`,pk:'grava',q:c.grava},
+        {m:'Flete áridos',d:'',c:`${fd(c.arena+c.grava,2)} m³`,pk:'flete',q:c.arena+c.grava},
+        {m:'Acero de refuerzo',d:'Longitudinal + estribos',c:`${aceLong} kg`,pk:'acero_kg',q:aceLong},
+      ],
+      moRows:[{m:`Columna ${v('base')}×${v('lado')} cm (armado + vaciado)`,c:`${v('cant')} und`,mo:'mo_columna',q:v('cant')}],
+      notas:[`Sección ${v('base')}×${v('lado')} cm | Vol./col.: ${fd((v('base')/100)*(v('lado')/100)*v('alto'),3)} m³ | Total: ${fd(vol,3)} m³`],
+      badge:`${v('cant')} columnas ${v('base')}×${v('lado')} cm, h=${v('alto')} m`,area:v('cant')};
+    }},
+
+  viga:{icon:'━',label:'Vigas de concreto',formula:'Vol = base × peralte × largo × cant.',
+    campos:[
+      {id:'base',label:'Base (cm)',def:25},{id:'peralte',label:'Peralte (cm)',def:40},
+      {id:'largo',label:'Largo (m)',def:5},{id:'cant',label:'Cantidad',def:3},
+      {id:'psi',label:'Resistencia',def:3000,sel:[{v:2500,l:'2500 PSI'},{v:3000,l:'3000 PSI'},{v:4000,l:'4000 PSI'}]},
+    ],calcFn:()=>{
+      const vol=(v('base')/100)*(v('peralte')/100)*v('largo')*v('cant');
+      const psi=parseInt(sv('psi'))||3000; const c=calcConc(vol,psi);
+      const ace=Math.round(vol*1000*0.025*7.85); const est=Math.round(v('largo')*v('cant')/0.15);
+      return{cards:[
+        {l:'Volumen',val:fd(vol,3),u:'m³',col:'c-az'},{l:'Cemento',val:c.cem,u:'bultos',col:'c-vd'},
+        {l:'Arena',val:fd(c.arena,2),u:'m³',col:'c-na'},{l:'Grava',val:fd(c.grava,2),u:'m³',col:'c-ro'},
+        {l:'Acero ~2.5%',val:ace,u:'kg',col:'c-mo'},{l:'Estribos',val:est,u:'und',col:'c-te'},
+      ],
+      matRows:[
+        {m:'Cemento gris',d:'',c:`${c.cem} bultos`,pk:'cemento',q:c.cem},
+        {m:'Arena',d:'',c:`${fd(c.arena,2)} m³`,pk:'arena',q:c.arena},
+        {m:'Grava',d:'',c:`${fd(c.grava,2)} m³`,pk:'grava',q:c.grava},
+        {m:'Flete áridos',d:'',c:`${fd(c.arena+c.grava,2)} m³`,pk:'flete',q:c.arena+c.grava},
+        {m:'Acero de refuerzo',d:'',c:`${ace} kg`,pk:'acero_kg',q:ace},
+      ],
+      moRows:[{m:'Viga (armado + vaciado)',c:`${fd(v('largo')*v('cant'),1)} ml`,mo:'mo_viga',q:v('largo')*v('cant')}],
+      notas:[`Longitud total: ${fd(v('largo')*v('cant'),1)} m | Vol.: ${fd(vol,3)} m³`],
+      badge:`${v('cant')} vigas ${v('base')}×${v('peralte')} cm, L=${v('largo')} m`,area:v('largo')*v('cant')};
+    }},
+
+  zapata:{icon:'⬡',label:'Zapatas de cimentación',formula:'Vol = largo × ancho × alto × cant.',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:1.2},{id:'ancho',label:'Ancho (m)',def:1.2},
+      {id:'alto',label:'Altura (m)',def:0.4},{id:'cant',label:'Cantidad',def:4},
+      {id:'psi',label:'Resistencia',def:3000,sel:[{v:2500,l:'2500 PSI'},{v:3000,l:'3000 PSI'},{v:4000,l:'4000 PSI'}]},
+    ],calcFn:()=>{
+      const vol=v('largo')*v('ancho')*v('alto')*v('cant');
+      const psi=parseInt(sv('psi'))||3000; const c=calcConc(vol,psi);
+      const ace=Math.round(vol*1000*0.0025*7.85*10);
+      const exc=parseFloat((v('largo')*v('ancho')*(v('alto')+0.1)*v('cant')*1.2).toFixed(2));
+      return{cards:[
+        {l:'Volumen',val:fd(vol,3),u:'m³',col:'c-az'},{l:'Cemento',val:c.cem,u:'bultos',col:'c-vd'},
+        {l:'Arena',val:fd(c.arena,2),u:'m³',col:'c-na'},{l:'Grava',val:fd(c.grava,2),u:'m³',col:'c-ro'},
+        {l:'Acero malla',val:ace,u:'kg',col:'c-mo'},{l:'Excavación',val:fd(exc,2),u:'m³',col:'c-te'},
+      ],
+      matRows:[
+        {m:'Cemento gris',d:'',c:`${c.cem} bultos`,pk:'cemento',q:c.cem},
+        {m:'Arena',d:'',c:`${fd(c.arena,2)} m³`,pk:'arena',q:c.arena},
+        {m:'Grava',d:'',c:`${fd(c.grava,2)} m³`,pk:'grava',q:c.grava},
+        {m:'Flete áridos',d:'',c:`${fd(c.arena+c.grava,2)} m³`,pk:'flete',q:c.arena+c.grava},
+        {m:'Acero de refuerzo',d:'Malla inferior',c:`${ace} kg`,pk:'acero_kg',q:ace},
+      ],
+      moRows:[{m:'Zapata (armado + vaciado + excav.)',c:`${v('cant')} und`,mo:'mo_zapata',q:v('cant')}],
+      notas:[`Vol./zapata: ${fd(v('largo')*v('ancho')*v('alto'),3)} m³ | Total: ${fd(vol,3)} m³ | Excav.: ${fd(exc,2)} m³`],
+      badge:`${v('cant')} zapatas ${v('largo')}×${v('ancho')}×${v('alto')} m`,area:v('cant')};
+    }},
+
+  enchape:{icon:'🔷',label:'Enchape (cerámica / porcelana)',formula:'Área = largo × ancho o alto',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:4},{id:'alto',label:'Alto o ancho (m)',def:2.4},
+      {id:'tam',label:'Tamaño baldosa',def:30,sel:[{v:20,l:'20×20 cm'},{v:30,l:'30×30 cm'},{v:40,l:'40×40 cm'},{v:45,l:'45×45 cm'},{v:60,l:'60×60 cm'},{v:80,l:'80×80 cm'}]},
+      {id:'desp',label:'% desperdicio',def:10},
+    ],calcFn:()=>{
+      const area=v('largo')*v('alto'); const areaT=area*(1+v('desp')/100);
+      const tm=parseFloat(sv('tam'))/100; const bals=Math.ceil(areaT/(tm*tm));
+      const peg=Math.ceil(areaT*4.5/25); const boq=Math.ceil(areaT*0.3);
+      return{cards:[
+        {l:'Área',val:fd(areaT,2),u:'m²',col:'c-az'},{l:`Baldosas ${sv('tam')}×${sv('tam')}`,val:bals,u:'und',col:'c-te'},
+        {l:'Pegante',val:peg,u:'bultos 25kg',col:'c-vd'},{l:'Boquilla',val:boq,u:'kg',col:'c-na'},
+        {l:'Área neta',val:fd(area,2),u:'m²',col:'c-mo'},{l:'Cajas ~6 und',val:Math.ceil(bals/6),u:'cajas',col:'c-ro'},
+      ],
+      matRows:[
+        {m:`Baldosa cerámica ${sv('tam')}×${sv('tam')} cm`,d:'Precio varía por calidad/marca',c:`${bals} und (${Math.ceil(bals/6)} cajas)`,minU:18000,maxU:50000,q:areaT,custom:true},
+        {m:'Pegante cerámico 25 kg',d:'~5.5 m²/bulto',c:`${peg} bultos`,pk:'pegante_cer',q:peg},
+        {m:'Boquilla para junta',d:'0.3 kg/m²',c:`${boq} kg`,pk:'boquilla',q:boq},
+      ],
+      moRows:[{m:'Enchape cerámico',c:`${fd(areaT,2)} m²`,mo:'mo_enchape',q:areaT}],
+      notas:[`Área neta: ${fd(area,2)} m² | Con ${v('desp')}% desp.: ${fd(areaT,2)} m² | ${fd(1/(tm*tm),1)} und/m²`],
+      badge:`Enchape ${v('largo')}×${v('alto')} m, baldosa ${sv('tam')}×${sv('tam')} cm`,area:areaT};
+    }},
+
+  placa:{icon:'▬',label:'Placa / Losa entrepiso',formula:'Vol = largo × ancho × espesor',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:8},{id:'ancho',label:'Ancho (m)',def:6},
+      {id:'esp',label:'Espesor (cm)',def:12},
+      {id:'psi',label:'Resistencia',def:3000,sel:[{v:3000,l:'3000 PSI (normal)'},{v:4000,l:'4000 PSI'},{v:5000,l:'5000 PSI'}]},
+    ],calcFn:()=>{
+      const vol=v('largo')*v('ancho')*(v('esp')/100);
+      const psi=parseInt(sv('psi'))||3000; const c=calcConc(vol,psi);
+      const area=v('largo')*v('ancho'); const ace=Math.round(vol*52.3);
+      const mallas=Math.ceil(area/(2.4*6));
+      return{cards:[
+        {l:'Volumen',val:fd(vol,3),u:'m³',col:'c-az'},{l:'Cemento',val:c.cem,u:'bultos',col:'c-vd'},
+        {l:'Arena',val:fd(c.arena,2),u:'m³',col:'c-na'},{l:'Grava',val:fd(c.grava,2),u:'m³',col:'c-ro'},
+        {l:'Acero ~0.7%',val:ace,u:'kg',col:'c-mo'},{l:'Mallas elect.',val:mallas,u:'paños',col:'c-te'},
+      ],
+      matRows:[
+        {m:'Cemento gris tipo I',d:'',c:`${c.cem} bultos`,pk:'cemento',q:c.cem},
+        {m:'Arena de río lavada',d:'',c:`${fd(c.arena,2)} m³`,pk:'arena',q:c.arena},
+        {m:'Gravilla triturada',d:'',c:`${fd(c.grava,2)} m³`,pk:'grava',q:c.grava},
+        {m:'Flete áridos',d:'',c:`${fd(c.arena+c.grava,2)} m³`,pk:'flete',q:c.arena+c.grava},
+        {m:'Malla electrosoldada 15-15',d:'Paños 2.4×6 m',c:`${mallas} paños`,pk:'malla',q:mallas},
+        {m:'Acero adicional bordes',d:'',c:`${ace} kg`,pk:'acero_kg',q:ace},
+      ],
+      moRows:[{m:'Placa/Losa (armado + vaciado)',c:`${fd(area,2)} m²`,mo:'mo_placa',q:area}],
+      notas:[`Área losa: ${fd(area,2)} m² | Vol.: ${fd(vol,3)} m³ | ${MEZCLAS[psi].lbl}`],
+      badge:`Placa ${v('largo')}×${v('ancho')} m, e=${v('esp')} cm`,area};
+    }},
+
+  cubierta:{icon:'🏠',label:'Cubiertas / Techos',formula:'Área real = largo × ancho × factor pendiente',
+    campos:[
+      {id:'largo',label:'Largo (m)',def:8},{id:'ancho',label:'Ancho (m)',def:6},
+      {id:'pend',label:'Pendiente (%)',def:15,hint:'Ej: 15 → 15%, 30 → 30%'},
+      {id:'tipo_t',label:'Tipo de teja',def:'fibro',sel:[{v:'zinc',l:'Zinc ondulada cal.26'},{v:'fibro',l:'Fibrocemento'},{v:'termo',l:'Termoacústica'}]},
+      {id:'tipo_e',label:'Estructura soporte',def:'madera',sel:[{v:'madera',l:'Correas madera 3"×2"'},{v:'metal',l:'Correas metálicas C2"'},{v:'sin',l:'Sin estructura extra'}]},
+      {id:'canal',label:'Canal desagüe',def:'si',sel:[{v:'si',l:'Sí'},{v:'no',l:'No'}]},
+      {id:'losa_plana',label:'¿Es losa plana?',def:'no',sel:[{v:'no',l:'No (cubierta inclinada)'},{v:'si',l:'Sí → impermeabilizar'}]},
+    ],calcFn:()=>{
+      const aP=v('largo')*v('ancho'); const fp=Math.sqrt(1+(v('pend')/100)**2);
+      const aR=parseFloat((aP*fp).toFixed(2)); const aRd=parseFloat((aR*1.10).toFixed(2));
+      const per=2*(v('largo')+v('ancho'));
+      const pkT={zinc:'teja_zinc',fibro:'teja_fibro',termo:'teja_termo'}[sv('tipo_t')]||'teja_fibro';
+      const nmT={zinc:'Teja zinc ondulada cal.26',fibro:'Teja fibrocemento',termo:'Teja termoacústica'}[sv('tipo_t')];
+      const sep=1.2; const largoReal=v('largo')*fp; const nC=Math.ceil(largoReal/sep);
+      const largoP=sv('tipo_e')==='metal'?6:3; const nP=Math.ceil(nC*v('ancho')/largoP);
+      const pkE=sv('tipo_e')==='metal'?'correa_met':'correa_mad';
+      const mLcan=parseFloat((per*0.6).toFixed(1));
+      let cards=[
+        {l:'Área planta',val:fd(aP,2),u:'m²',col:'c-te'},
+        {l:'Área real cubierta',val:fd(aR,2),u:'m²',col:'c-az'},
+        {l:'Factor pendiente',val:fp.toFixed(3),u:'adimensional',col:'c-mo'},
+        {l:nmT,val:fd(aRd,1),u:'m² +10%',col:'c-na'},
+      ];
+      if(sv('tipo_e')!=='sin') cards.push({l:'Correas',val:nP,u:`piezas ${largoP}m`,col:'c-vd'});
+      if(sv('canal')==='si') cards.push({l:'Canal',val:fd(mLcan,1),u:'ml',col:'c-ro'});
+      let matRows=[{m:nmT,d:`Área real ${fd(aR,2)} m² + 10% desp.`,c:`${fd(aRd,1)} m²`,pk:pkT,q:aRd}];
+      if(sv('tipo_e')!=='sin') matRows.push({m:sv('tipo_e')==='madera'?'Correa madera 3"×2"':'Correa metálica C2"',d:`Sep. ~${sep}m, piezas ${largoP}m`,c:`${nP} piezas`,pk:pkE,q:nP});
+      if(sv('canal')==='si') matRows.push({m:'Canal PVC o zinc',d:'',c:`${mLcan} m`,pk:'canal',q:mLcan});
+      if(sv('losa_plana')==='si') matRows.push({m:'Impermeabilizante losa',d:`${fd(aP,2)} m²`,c:`${fd(aP,2)} m²`,pk:'impermeab',q:aP});
+      return{cards,matRows,
+        moRows:[{m:'Cubierta (incluye estructura y teja)',c:`${fd(aR,2)} m² real`,mo:'mo_cubierta',q:aR}],
+        notas:[`Área planta: ${fd(aP,2)} m² | Pendiente: ${v('pend')}% | Factor: ${fp.toFixed(3)} | Área real: ${fd(aR,2)} m²`],
+        badge:`Cubierta ${v('largo')}×${v('ancho')} m, pendiente ${v('pend')}%`,area:aR};
+    }},
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER TABLA PRESUPUESTO
+// ═══════════════════════════════════════════════════════════════════
+let lastResult = null;
+
+function renderPresup(matRows, moRows){
+  const gan = ganP();
+  let html='', totMatMin=0, totMatMax=0, totMoMin=0, totMoMax=0;
+
+  // SECCIÓN MATERIALES
+  html+=`<tr class="mat-section"><td colspan="6">📦 Materiales</td></tr>`;
+  matRows.forEach(f=>{
+    let umin,umax;
+    if(f.custom){umin=f.minU;umax=f.maxU;}
+    else{umin=pm(f.pk);umax=pM(f.pk);}
+    const tmin=Math.round(umin*f.q), tmax=Math.round(umax*f.q);
+    totMatMin+=tmin; totMatMax+=tmax;
+    html+=`<tr>
+      <td><div class="mn">${f.m}</div><div class="md">${f.d||''}</div></td>
+      <td>${f.c}</td>
+      <td class="tn">$${fmt(umin)}</td>
+      <td class="tn">$${fmt(umax)}</td>
+      <td class="tn" style="color:var(--vd);font-weight:700">$${fmt(tmin)}</td>
+      <td class="tn" style="color:var(--na);font-weight:700">$${fmt(tmax)}</td>
+    </tr>`;
+  });
+  html+=`<tr class="sub-row"><td colspan="4" style="text-align:right">Subtotal materiales</td>
+    <td class="tn">$${fmt(totMatMin)}</td><td class="tn">$${fmt(totMatMax)}</td></tr>`;
+
+  // SECCIÓN MANO DE OBRA
+  html+=`<tr class="mo-section"><td colspan="6">👷 Mano de obra</td></tr>`;
+  moRows.forEach(f=>{
+    const umin=mom(f.mo), umax=moM(f.mo);
+    const tmin=Math.round(umin*f.q), tmax=Math.round(umax*f.q);
+    totMoMin+=tmin; totMoMax+=tmax;
+    html+=`<tr>
+      <td><div class="mn">${f.m}</div></td>
+      <td>${f.c}</td>
+      <td class="tn">$${fmt(umin)}</td>
+      <td class="tn">$${fmt(umax)}</td>
+      <td class="tn" style="color:var(--vd);font-weight:700">$${fmt(tmin)}</td>
+      <td class="tn" style="color:var(--na);font-weight:700">$${fmt(tmax)}</td>
+    </tr>`;
+  });
+  html+=`<tr class="sub-row"><td colspan="4" style="text-align:right">Subtotal mano de obra</td>
+    <td class="tn">$${fmt(totMoMin)}</td><td class="tn">$${fmt(totMoMax)}</td></tr>`;
+
+  const subMin=totMatMin+totMoMin, subMax=totMatMax+totMoMax;
+  const ganMin=Math.round(subMin*gan), ganMax=Math.round(subMax*gan);
+  const aiuMin=Math.round(subMin*0.08), aiuMax=Math.round(subMax*0.08);
+  const totMin=subMin+ganMin+aiuMin, totMax=subMax+ganMax+aiuMax;
+
+  html+=`<tr class="sub-row"><td colspan="4" style="text-align:right">Subtotal (mat. + MO)</td>
+    <td class="tn">$${fmt(subMin)}</td><td class="tn">$${fmt(subMax)}</td></tr>`;
+  html+=`<tr class="gan-row"><td colspan="4">📈 Ganancia / Utilidad (${Math.round(gan*100)}%)</td>
+    <td class="tn">$${fmt(ganMin)}</td><td class="tn">$${fmt(ganMax)}</td></tr>`;
+  html+=`<tr class="sub-row"><td colspan="4" style="text-align:right">AIU – Administración e Imprevistos (8%)</td>
+    <td class="tn">$${fmt(aiuMin)}</td><td class="tn">$${fmt(aiuMax)}</td></tr>`;
+  html+=`<tr class="tot-row"><td colspan="4">💰 TOTAL PRESUPUESTO</td>
+    <td class="tn">$${fmt(totMin)}</td><td class="tn">$${fmt(totMax)}</td></tr>`;
+
+  document.getElementById('presup-tbody').innerHTML=html;
+  return{totMatMin,totMatMax,totMoMin,totMoMax,subMin,subMax,ganMin,ganMax,totMin,totMax};
+}
+
+function renderTres(t, area){
+  const prom=Math.round((t.totMin+t.totMax)/2);
+  const u1=Math.round(t.totMin/(area||1)), u2=Math.round(t.totMax/(area||1));
+  document.getElementById('tres').innerHTML=`
+    <div class="ti"><div class="tl">Total mínimo</div><div class="tv tv-vd">$${fmt(t.totMin)}</div></div>
+    <div class="ti"><div class="tl">Total máximo</div><div class="tv tv-na">$${fmt(t.totMax)}</div></div>
+    <div class="ti"><div class="tl">Valor promedio</div><div class="tv tv-az">$${fmt(prom)}</div></div>
+    <div class="ti"><div class="tl">Materiales</div><div class="tv" style="font-size:14px">$${fmt(t.totMatMin)} – $${fmt(t.totMatMax)}</div></div>
+    <div class="ti"><div class="tl">Mano de obra</div><div class="tv" style="font-size:14px">$${fmt(t.totMoMin)} – $${fmt(t.totMoMax)}</div></div>
+    <div class="ti"><div class="tl">Costo por unidad</div><div class="tv tv-am" style="font-size:14px">$${fmt(u1)} – $${fmt(u2)}</div></div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LÓGICA PRINCIPAL
+// ═══════════════════════════════════════════════════════════════════
+let tipoActual=null;
+
+function selTipo(t){
+  tipoActual=t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  const cfg=TIPOS[t];
+  document.getElementById('ph-icon').textContent=cfg.icon;
+  document.getElementById('ph-titulo').textContent=cfg.label;
+  document.getElementById('ph-formula').textContent=cfg.formula;
+  let html='<div class="fg">';
+  cfg.campos.forEach(c=>{
+    html+=`<div class="field"><label for="${c.id}">${c.label}</label>`;
+    if(c.sel){
+      html+=`<select id="${c.id}">`;
+      c.sel.forEach(o=>html+=`<option value="${o.v}"${o.v==c.def?' selected':''}>${o.l}</option>`);
+      html+=`</select>`;
+    } else {
+      html+=`<input type="number" id="${c.id}" value="${c.def}" step="any" min="0">`;
+    }
+    if(c.hint) html+=`<span class="hint">${c.hint}</span>`;
+    html+=`</div>`;
+  });
+  html+=`</div><button class="btn btn-primary btn-calc" onclick="calcular()">🧮 Calcular materiales y presupuesto</button>`;
+  document.getElementById('panel-body').innerHTML=html;
+  document.getElementById('resultados').style.display='none';
+}
+
+function calcular(){
+  if(!tipoActual) return;
+  const cfg=TIPOS[tipoActual];
+  const res=cfg.calcFn();
+  lastResult=res;
+
+  // Cards
+  document.getElementById('cards-grid').innerHTML=res.cards.map(c=>
+    `<div class="mc ${c.col}"><div class="ml">${c.l}</div><div class="mv">${c.val}</div><div class="mu">${c.u}</div></div>`
+  ).join('');
+  document.getElementById('nota-calc').innerHTML='⚠️ '+res.notas.join(' · ');
+  document.getElementById('res-badge').textContent=res.badge;
+
+  // Presupuesto
+  const t=renderPresup(res.matRows, res.moRows);
+  renderTres(t, res.area);
+
+  document.getElementById('nota-box').innerHTML=
+    `ℹ️ <strong>Fuente de precios:</strong> Ferretería Bogotá Feb–Jun 2026 (PresuCosto.com / Camacol). 
+    El flete de áridos puede representar 30–50% del precio del material según distancia a cantera. 
+    Precios sin IVA. Ganancia aplicada: <strong>${Math.round(ganP()*100)}%</strong>. 
+    Modifica los precios en la sección de configuración para ajustar a tu zona o proveedor.`;
+
+  document.getElementById('resultados').style.display='block';
+  document.getElementById('resultados').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RECALCULAR AL CAMBIAR GANANCIA
+// ═══════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildPreciosUI();
+  selTipo('piso');
+  document.getElementById('slider-gan').addEventListener('input', function(){
+    updGan(this.value);
+    if(lastResult) {
+      const t=renderPresup(lastResult.matRows, lastResult.moRows);
+      renderTres(t, lastResult.area);
+      document.getElementById('nota-box').innerHTML=
+        `ℹ️ <strong>Fuente de precios:</strong> Ferretería Bogotá Feb–Jun 2026 (PresuCosto.com / Camacol). 
+        Ganancia aplicada: <strong>${this.value}%</strong>. Ajusta los precios en la sección de configuración.`;
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// GENERACIÓN DE PDF  (sin emojis — jsPDF helvetica no los soporta)
+// ═══════════════════════════════════════════════════════════════════
+function stripEmoji(str){ return (str||'').replace(/[\u{1F000}-\u{1FFFF}]|[\u{2600}-\u{27BF}]|[\u{1F300}-\u{1F9FF}]|[#*0-9]\uFE0F\u20E3|[\u2194-\u2199\u21A9-\u21AA\u231A-\u231B\u23F0-\u23F3\u25AA-\u25AB\u25B6\u25C0\u25FB-\u25FE\u2600-\u2604\u260E\u2611\u2614-\u2615\u2648-\u2653\u267F\u2693\u26A1\u26AA-\u26AB\u26BD-\u26BE\u26C4-\u26C5\u26CE\u26D4\u26EA\u26F2-\u26F3\u26F5\u26FA\u26FD\u2702\u2705\u2708-\u270D\u270F\u2712\u2714\u2716\u271D\u2721\u2728\u2733-\u2734\u2744\u2747\u274C\u274E\u2753-\u2755\u2757\u2763-\u2764\u2795-\u2797\u27A1\u27B0\u27BF\u2934-\u2935\u2B05-\u2B07\u2B1B-\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299]/gu,'').trim(); }
+
+function generarPDF(){
+  if(!lastResult){alert('Primero calcula un presupuesto.');return;}
+  const {jsPDF}=window.jspdf;
+  // Orientación horizontal para que quepan todas las columnas
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'letter'});
+  const W=doc.internal.pageSize.getWidth();   // 279 mm landscape
+  const H=doc.internal.pageSize.getHeight();  // 216 mm
+  const ML=12, MR=12;
+  const IW=W-ML-MR; // ancho útil = 255 mm
+  const gan=ganP();
+  const r=lastResult;
+  const fechaStr=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
+
+  // ── Encabezado ──────────────────────────────────────────────────
+  doc.setFillColor(26,92,219);
+  doc.rect(0,0,W,34,'F');
+
+  // Línea lateral decorativa
+  doc.setFillColor(255,255,255,0.2);
+  doc.rect(W-65,0,65,34,'F');
+
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(17);doc.setFont('helvetica','bold');
+  doc.text('ING. DAVID QUINONES',ML,13);
+
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  doc.text('Presupuesto y Calculo de Materiales de Obra',ML,20);
+
+  doc.setFontSize(8.5);
+  doc.text('Campamento, Antioquia  |  Colombia',ML,27);
+  doc.text('Fecha: '+fechaStr,ML,32);
+
+  // Bloque derecho
+  doc.setFontSize(9);doc.setFont('helvetica','bold');
+  doc.text('Precios ref. Bogota Feb-Jun 2026',W-ML,22,{align:'right'});
+  doc.setFontSize(11);
+  doc.text('Ganancia: '+Math.round(gan*100)+'%',W-ML,30,{align:'right'});
+
+  // ── Bloque info obra ─────────────────────────────────────────────
+  let cy=40;
+  doc.setFillColor(240,244,255);
+  doc.rect(ML,cy,IW,18,'F');
+  doc.setTextColor(26,92,219);doc.setFontSize(10);doc.setFont('helvetica','bold');
+  doc.text('ESTIMADO DE OBRA',ML+3,cy+6);
+  doc.setTextColor(50,50,50);doc.setFontSize(8.5);doc.setFont('helvetica','normal');
+  doc.text('Tipo: '+stripEmoji(TIPOS[tipoActual]?.label||tipoActual),ML+3,cy+12);
+  doc.text('Descripcion: '+stripEmoji(r.badge),ML+3,cy+17);
+  doc.setFontSize(8);doc.setTextColor(100,100,100);
+  doc.text('Formula: '+stripEmoji(TIPOS[tipoActual]?.formula||''),W-ML,cy+17,{align:'right'});
+
+  // ── Tabla cantidades ─────────────────────────────────────────────
+  cy=60;
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(30,30,30);
+  doc.text('CANTIDADES DE MATERIALES',ML,cy);
+  const cardRows=r.cards.map(c=>[stripEmoji(c.l), String(c.val), stripEmoji(c.u)]);
+  doc.autoTable({
+    startY:cy+3,
+    head:[['Material / Item','Cantidad','Unidad']],
+    body:cardRows,
+    theme:'grid',
+    headStyles:{fillColor:[26,92,219],textColor:255,fontStyle:'bold',fontSize:8.5},
+    bodyStyles:{fontSize:8,textColor:[30,30,30]},
+    alternateRowStyles:{fillColor:[240,244,255]},
+    margin:{left:ML,right:MR},
+    tableWidth:IW,
+    columnStyles:{0:{cellWidth:90},1:{cellWidth:40,halign:'right'},2:{cellWidth:40}},
+  });
+
+  // ── Calcular totales ─────────────────────────────────────────────
+  let totMatMin=0,totMatMax=0,totMoMin=0,totMoMax=0;
+  const matBody=r.matRows.map(f=>{
+    let umin,umax;
+    if(f.custom){umin=f.minU;umax=f.maxU;}
+    else{umin=pm(f.pk);umax=pM(f.pk);}
+    const tmin=Math.round(umin*f.q),tmax=Math.round(umax*f.q);
+    totMatMin+=tmin;totMatMax+=tmax;
+    return[stripEmoji(f.m),f.c,'$'+fmt(umin),'$'+fmt(umax),'$'+fmt(tmin),'$'+fmt(tmax)];
+  });
+  const moBody=r.moRows.map(f=>{
+    const umin=mom(f.mo),umax=moM(f.mo);
+    const tmin=Math.round(umin*f.q),tmax=Math.round(umax*f.q);
+    totMoMin+=tmin;totMoMax+=tmax;
+    return[stripEmoji(f.m),f.c,'$'+fmt(umin),'$'+fmt(umax),'$'+fmt(tmin),'$'+fmt(tmax)];
+  });
+  const sub1Min=totMatMin+totMoMin,sub1Max=totMatMax+totMoMax;
+  const ganMin=Math.round(sub1Min*gan),ganMax=Math.round(sub1Max*gan);
+  const aiuMin=Math.round(sub1Min*.08),aiuMax=Math.round(sub1Max*.08);
+  const totMin=sub1Min+ganMin+aiuMin,totMax=sub1Max+ganMax+aiuMax;
+  const prom=Math.round((totMin+totMax)/2);
+
+  // ── Tabla presupuesto ────────────────────────────────────────────
+  let y2=doc.lastAutoTable.finalY+8;
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(30,30,30);
+  doc.text('PRESUPUESTO DETALLADO',ML,y2);
+
+  // Anchos columnas: IW=255 → 75+30+30+30+45+45 = 255
+  const cw0=75,cw1=30,cw2=30,cw3=30,cw4=45,cw5=45;
+
+  const fullBody=[
+    ['-- MATERIALES --','','','','',''],
+    ...matBody,
+    ['Subtotal materiales','','','','$'+fmt(totMatMin),'$'+fmt(totMatMax)],
+    ['-- MANO DE OBRA --','','','','',''],
+    ...moBody,
+    ['Subtotal mano de obra','','','','$'+fmt(totMoMin),'$'+fmt(totMoMax)],
+    ['Subtotal (Mat. + MO)','','','','$'+fmt(sub1Min),'$'+fmt(sub1Max)],
+    ['Ganancia '+Math.round(gan*100)+'%','','','','$'+fmt(ganMin),'$'+fmt(ganMax)],
+    ['AIU - Adm. e Imprevistos 8%','','','','$'+fmt(aiuMin),'$'+fmt(aiuMax)],
+    ['TOTAL PRESUPUESTO','','','','$'+fmt(totMin),'$'+fmt(totMax)],
+  ];
+
+  doc.autoTable({
+    startY:y2+3,
+    head:[['Item / Descripcion','Cantidad','P.Unit.Min.','P.Unit.Max.','Total Min.','Total Max.']],
+    body:fullBody,
+    theme:'striped',
+    headStyles:{fillColor:[26,92,219],textColor:255,fontStyle:'bold',fontSize:8.5},
+    bodyStyles:{fontSize:8,textColor:[30,30,30],cellPadding:2},
+    margin:{left:ML,right:MR},
+    tableWidth:IW,
+    columnStyles:{
+      0:{cellWidth:cw0},
+      1:{cellWidth:cw1,halign:'right'},
+      2:{cellWidth:cw2,halign:'right'},
+      3:{cellWidth:cw3,halign:'right'},
+      4:{cellWidth:cw4,halign:'right'},
+      5:{cellWidth:cw5,halign:'right'},
+    },
+    didParseCell:(data)=>{
+      const t=String(data.cell.raw||'');
+      if(t.includes('MATERIALES')||t.includes('MANO DE OBRA')){
+        data.cell.styles.fillColor=[232,240,254];
+        data.cell.styles.textColor=[26,92,219];
+        data.cell.styles.fontStyle='bold';
+        data.cell.styles.fontSize=8.5;
+      }
+      if(t.startsWith('Subtotal')){
+        data.cell.styles.fillColor=[243,244,246];
+        data.cell.styles.fontStyle='bold';
+      }
+      if(t.includes('Ganancia')){
+        data.cell.styles.fillColor=[255,251,235];
+        data.cell.styles.textColor=[146,64,14];
+        data.cell.styles.fontStyle='bold';
+      }
+      if(t==='TOTAL PRESUPUESTO'||t.startsWith('$')&&data.row.raw[0]==='TOTAL PRESUPUESTO'){
+        data.cell.styles.fillColor=[26,92,219];
+        data.cell.styles.textColor=[255,255,255];
+        data.cell.styles.fontStyle='bold';
+        data.cell.styles.fontSize=9;
+      }
+    },
+    didDrawCell:(data)=>{
+      if(String(data.row.raw[0]||'')===('TOTAL PRESUPUESTO')){
+        data.cell.styles.fillColor=[26,92,219];
+        data.cell.styles.textColor=[255,255,255];
+      }
+    }
+  });
+
+  // ── Resumen ejecutivo ────────────────────────────────────────────
+  let yf=doc.lastAutoTable.finalY+8;
+  if(yf>H-45){doc.addPage();yf=16;}
+
+  doc.setFillColor(232,240,254);
+  doc.rect(ML,yf,IW,32,'F');
+  doc.setDrawColor(26,92,219);
+  doc.setLineWidth(0.5);
+  doc.rect(ML,yf,IW,32,'S');
+
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(26,92,219);
+  doc.text('RESUMEN EJECUTIVO',ML+4,yf+7);
+
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(40,40,40);
+  const col2=ML+IW/2;
+  doc.text('Materiales:  $'+fmt(totMatMin)+' -- $'+fmt(totMatMax),ML+4,yf+13);
+  doc.text('Mano de obra:  $'+fmt(totMoMin)+' -- $'+fmt(totMoMax),ML+4,yf+19);
+  doc.text('Ganancia ('+Math.round(gan*100)+'%):  $'+fmt(ganMin)+' -- $'+fmt(ganMax),ML+4,yf+25);
+  doc.text('AIU 8%:  $'+fmt(aiuMin)+' -- $'+fmt(aiuMax),ML+4,yf+30);
+
+  doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(26,92,219);
+  doc.text('TOTAL MIN:  $'+fmt(totMin),col2,yf+13);
+  doc.text('TOTAL MAX:  $'+fmt(totMax),col2,yf+20);
+  doc.setFontSize(11);
+  doc.text('PROMEDIO:   $'+fmt(prom),col2,yf+29);
+
+  // ── Nota legal ───────────────────────────────────────────────────
+  let yn=yf+38;
+  if(yn>H-14){doc.addPage();yn=16;}
+  doc.setFontSize(6.5);doc.setFont('helvetica','italic');doc.setTextColor(130,130,130);
+  doc.text('Presupuesto de caracter estimativo. Precios referencia ferreteria Bogota Feb-Jun 2026.',ML,yn);
+  doc.text('Se recomienda cotizar con proveedores locales. IVA no incluido donde aplique.',ML,yn+4);
+  doc.text('ING. DAVID QUINONES  |  Campamento, Antioquia  |  Tel: _____________  |  Email: _____________',ML,yn+8);
+
+  // ── Pie de página ────────────────────────────────────────────────
+  const pgs=doc.internal.getNumberOfPages();
+  for(let i=1;i<=pgs;i++){
+    doc.setPage(i);
+    doc.setFontSize(6.5);doc.setFont('helvetica','normal');doc.setTextColor(160,160,160);
+    doc.text('ING. DAVID QUINONES | Campamento, Antioquia',ML,H-5);
+    doc.text('Pag. '+i+' / '+pgs,W-ML,H-5,{align:'right'});
+  }
+
+  const nombre=stripEmoji(r.badge).replace(/[^a-zA-Z0-9]/g,'_').replace(/_+/g,'_').substring(0,35);
+  doc.save('Presupuesto_'+nombre+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+</script>
+</body>
+</html>
